@@ -1,0 +1,71 @@
+name: Deploy 开心补给站 to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  SOURCE_URL: https://aka.doubaocdn.com/s/6M7UtUyrjP
+  SOURCE_SHA256: 95e76cf1cc5e7c8ff91be4dc4e364ffa389258b943440f59303fea9158a1038b
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 准备并校验网页文件
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          if [ -f index.html ] && echo "${SOURCE_SHA256}  index.html" | sha256sum -c - >/dev/null 2>&1; then
+            echo "仓库内 index.html 校验通过，直接使用"
+            cp index.html dist/index.html
+          else
+            echo "从源地址下载 index.html"
+            curl -fsSL --retry 3 --retry-delay 2 "$SOURCE_URL" -o dist/index.html
+            echo "${SOURCE_SHA256}  dist/index.html" | sha256sum -c -
+          fi
+          touch dist/.nojekyll
+          cp dist/index.html index.html
+          cp dist/.nojekyll .nojekyll
+
+      - name: 把源码提交回 main
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain index.html .nojekyll)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add index.html .nojekyll
+            git commit -m "更新网页源码 index.html"
+            git push
+          else
+            echo "源码已是最新，无需提交"
+          fi
+
+      - name: 开启 Pages（如尚未开启）
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: 上传站点
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
