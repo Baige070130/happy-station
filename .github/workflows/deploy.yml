@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SOURCE_URL: https://aka.doubaocdn.com/s/6M7UtUyrjP
-  SOURCE_SHA256: 95e76cf1cc5e7c8ff91be4dc4e364ffa389258b943440f59303fea9158a1038b
+  SOURCE_URL: https://aka.doubaocdn.com/s/MzhP3HIgNc
+  SOURCE_SHA256: 90b9d95d37ad46deb2309dde2c8b49a697b5efbb1e50e3c88d136b12dc802df0
 
 jobs:
   deploy:
